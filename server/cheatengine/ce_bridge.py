@@ -15,7 +15,27 @@ from typing import Dict, List, Optional, Any, Tuple, Union
 from dataclasses import dataclass
 from pathlib import Path
 
-# Conditional imports for advanced features
+# Import version detection utilities
+from .version_detection import (
+    get_comprehensive_version_info,
+    get_version_from_claude_desktop,
+    get_version_from_win32,
+    get_version_from_pe,
+    get_version_from_registry,
+    get_version_from_running_process,
+    get_version_from_filename
+)
+
+# Conditional imports
+try:
+    import win32api
+    import win32gui
+    import win32process
+    import psutil
+    HAS_WIN32API = True
+except ImportError:
+    HAS_WIN32API = False
+
 try:
     import capstone
     CAPSTONE_AVAILABLE = True
@@ -135,72 +155,51 @@ class CheatEngineBridge:
         )
     
     def _get_ce_version(self, exe_path: Path) -> str:
-        """Get Cheat Engine version from executable using multiple methods"""
-        version_info = {
-            'file_version': 'Unknown',
-            'product_version': 'Unknown',
-            'version_string': 'Unknown'
-        }
+        """Get Cheat Engine version from executable using multiple methods
+        
+        Tries multiple detection methods in order:
+        1. Claude Desktop API (if available)
+        2. Running Process Detection
+        3. Comprehensive Version Info (PE header, win32api, etc.)
+        4. Filename Pattern Matching
+        
+        Args:
+            exe_path: Path to Cheat Engine executable
+            
+        Returns:
+            str: Version string or "Unknown"
+        """
+        logger.debug(f"Getting CE version for: {exe_path}")
         
         try:
-            # Method 1: Try win32api for detailed version info
-            try:
-                import win32api
-                info = win32api.GetFileVersionInfo(str(exe_path), "\\")
-                ms = info['FileVersionMS']
-                ls = info['FileVersionLS']
-                file_version = f"{win32api.HIWORD(ms)}.{win32api.LOWORD(ms)}.{win32api.HIWORD(ls)}.{win32api.LOWORD(ls)}"
-                version_info['file_version'] = file_version
-                
-                # Try to get product version
-                try:
-                    product_info = win32api.GetFileVersionInfo(str(exe_path), "\\VarFileInfo\\Translation")
-                    if product_info:
-                        lang, codepage = product_info[0]
-                        product_version = win32api.GetFileVersionInfo(str(exe_path), f"\\StringFileInfo\\{lang:04x}{codepage:04x}\\ProductVersion")
-                        if product_version:
-                            version_info['product_version'] = product_version
-                except:
-                    pass
-                    
-                return file_version
-                
-            except ImportError:
-                # Method 2: Try alternative version detection using ctypes
-                try:
-                    import ctypes
-                    from ctypes import wintypes
-                    
-                    # Get file version info size
-                    size = ctypes.windll.version.GetFileVersionInfoSizeW(str(exe_path), None)
-                    if size:
-                        res = ctypes.create_string_buffer(size)
-                        ctypes.windll.version.GetFileVersionInfoW(str(exe_path), None, size, res)
-                        
-                        # Extract version info
-                        r = ctypes.c_uint()
-                        l = ctypes.c_uint()
-                        ctypes.windll.version.VerQueryValueW(res, "\\", ctypes.byref(r), ctypes.byref(l))
-                        
-                        version_struct = ctypes.cast(r, ctypes.POINTER(ctypes.c_uint * 4)).contents
-                        version = f"{version_struct[0] >> 16}.{version_struct[0] & 0xFFFF}.{version_struct[1] >> 16}.{version_struct[1] & 0xFFFF}"
-                        version_info['file_version'] = version
-                        return version
-                except:
-                    pass
+            # Method 1: Try Claude Desktop first
+            version = get_version_from_claude_desktop()
+            if version:
+                logger.debug(f"✅ Version detected via Claude Desktop: {version}")
+                return version
             
-            # Method 3: Parse version from filename if possible
-            filename = exe_path.name.lower()
-            import re
-            version_pattern = r'(\d+\.\d+(?:\.\d+)?(?:\.\d+)?)'
-            match = re.search(version_pattern, filename)
-            if match:
-                version_info['version_string'] = match.group(1)
-                return match.group(1)
+            # Method 2: Check running processes
+            version = get_version_from_running_process()
+            if version:
+                logger.debug(f"✅ Version detected from running process: {version}")
+                return version
+            
+            # Method 3: Get comprehensive version info
+            info = get_comprehensive_version_info(str(exe_path))
+            if info['version']:
+                logger.debug(f"✅ Version detected via {info['detection_method']}: {info['version']}")
+                return info['version']
+            
+            # Method 4: Last resort - try filename pattern
+            version = get_version_from_filename(str(exe_path))
+            if version:
+                logger.debug(f"✅ Version detected from filename: {version}")
+                return version
                 
         except Exception as e:
             logger.warning(f"Could not determine CE version from {exe_path}: {e}")
         
+        logger.debug("❌ No version detected through any method")
         return "Unknown"
     
     def get_cheat_engine_version_info(self) -> Dict[str, Any]:
