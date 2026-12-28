@@ -1,0 +1,23 @@
+# Dependabot config. Daily cadence is safe because Hermes auto-triages:
+# patch bumps with green CI auto-merge, everything else lands on Ben's
+# decision list via the github-monitor cron job. See the job prompt for policy.
+
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: "/"
+    schedule:
+      interval: daily
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - python
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: daily
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - github-actions
