@@ -4,5 +4,5 @@ psutil>=5.9.0
 capstone>=5.0.0
 pyautogui>=0.9.54
 pillow>=13.0.0
-opencv-python>=4.8.0
+opencv-python>=5.1.0.95
 pywinauto>=0.6.9
