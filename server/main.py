@@ -105,7 +105,7 @@ cheat_table_parser = CheatTableParser()
 cheat_engine_bridge = CheatEngineBridge()
 
 # Default cheat tables directory
-DEFAULT_CHEAT_TABLES_DIR = r"C:\Users\benam\Documents\My Cheat Tables"
+DEFAULT_CHEAT_TABLES_DIR = str(Path.home() / "Documents" / "My Cheat Tables")
 
 
 @mcp.tool()

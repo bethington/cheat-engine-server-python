@@ -16,11 +16,11 @@ Copy this configuration into your `claude_desktop_config.json` file:
     "cheat-engine": {
       "command": "python",
       "args": [
-        "c:\\Users\\benam\\source\\dxt\\cheat-engine-server-python\\server\\main.py",
+        "c:\\path\\to\\cheat-engine-server-python\\server\\main.py",
         "--debug",
         "--read-only"
       ],
-      "cwd": "c:\\Users\\benam\\source\\dxt\\cheat-engine-server-python"
+      "cwd": "c:\\path\\to\\cheat-engine-server-python"
     }
   }
 }
@@ -48,7 +48,7 @@ If working correctly, Claude will respond with a list of processes from your sys
 
 If it doesn't work:
 
-1. **Check the file path** - Make sure `c:\Users\benam\source\dxt\cheat-engine-server-python\server\main.py` exists
+1. **Check the file path** - Make sure `c:\path\to\cheat-engine-server-python\server\main.py` exists
 2. **Run Claude as Administrator** - Required for memory access
 3. **Check Python installation** - Make sure `python` command works in Command Prompt
 

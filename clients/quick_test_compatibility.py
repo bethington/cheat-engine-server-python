@@ -6,6 +6,7 @@ Quick test for compatibility fix
 import asyncio
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+from pathlib import Path
 
 async def test_compatibility():
     server_params = StdioServerParameters(
@@ -18,7 +19,7 @@ async def test_compatibility():
         async with ClientSession(read, write) as session:
             await session.initialize()
             
-            test_file = r"C:\Users\benam\Documents\My Cheat Tables\Diablo II.CT"
+            test_file = str(Path.home() / "Documents" / "My Cheat Tables" / "Diablo II.CT")
             
             print("Testing comprehensive analysis...")
             try:

@@ -25,3 +25,29 @@ async def _list_tool_names(cwd):
 def test_server_starts_and_lists_its_tools(tmp_path):
     names = asyncio.run(asyncio.wait_for(_list_tool_names(tmp_path), timeout=60))
     assert {"create_new_cheat_table", "write_cheat_table_to_file"} <= names
+
+
+async def _call_tool(name, cwd, home):
+    params = StdioServerParameters(
+        command=sys.executable,
+        args=[str(SERVER)],
+        cwd=str(cwd),
+        env={"USERPROFILE": str(home)},
+    )
+    async with stdio_client(params) as (read, write):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
+            result = await session.call_tool(name, {})
+            return "".join(item.text for item in result.content)
+
+
+def test_cheat_tables_default_to_the_current_users_documents(tmp_path):
+    tables = tmp_path / "Documents" / "My Cheat Tables"
+    tables.mkdir(parents=True)
+    (tables / "Sample.CT").write_text("<CheatTable/>")
+
+    listing = asyncio.run(
+        asyncio.wait_for(_call_tool("list_cheat_tables", tmp_path, tmp_path), timeout=60)
+    )
+
+    assert str(tables / "Sample.CT") in listing

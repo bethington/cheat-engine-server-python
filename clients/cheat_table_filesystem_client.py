@@ -23,6 +23,7 @@ import os
 from typing import Dict, Any, Optional
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+from pathlib import Path
 
 # Configure logging
 logging.basicConfig(
@@ -109,7 +110,7 @@ class CheatTableFilesystemClient:
         # Test 3: Load specific cheat table (Diablo II.CT)
         print("\n3. LOADING DIABLO II CHEAT TABLE")
         print("-" * 50)
-        diablo2_path = r"C:\Users\benam\Documents\My Cheat Tables\Diablo II.CT"
+        diablo2_path = str(Path.home() / "Documents" / "My Cheat Tables" / "Diablo II.CT")
         result = await self.call_tool("load_cheat_table", {"file_path": diablo2_path})
         print(result)
         
@@ -150,7 +151,7 @@ class CheatTableFilesystemClient:
         print("\n8. TESTING CUSTOM DIRECTORY BROWSING")
         print("-" * 50)
         result = await self.call_tool("browse_cheat_tables_directory", {
-            "directory_path": r"C:\Users\benam\Documents\My Cheat Tables"
+            "directory_path": str(Path.home() / "Documents" / "My Cheat Tables")
         })
         print(result)
         

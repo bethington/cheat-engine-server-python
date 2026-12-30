@@ -41,7 +41,7 @@ async def test_structure_preservation():
             await session.initialize()
             
             # Test file paths
-            test_file = r"C:\Users\benam\Documents\My Cheat Tables\Diablo II.CT"
+            test_file = str(Path.home() / "Documents" / "My Cheat Tables" / "Diablo II.CT")
             backup_file = None
             
             print("=" * 80)
