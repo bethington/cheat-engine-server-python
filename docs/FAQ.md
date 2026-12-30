@@ -28,7 +28,7 @@ A: Primary support is for Windows 10/11. Limited functionality is available on L
 
 A: You need:
 - Windows 10/11 (64-bit recommended)
-- Python 3.9 or higher  
+- Python 3.11 or higher  
 - 4GB RAM minimum (8GB recommended)
 - Administrator privileges
 - 4GB free disk space

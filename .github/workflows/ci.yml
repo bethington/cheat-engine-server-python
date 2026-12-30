@@ -1,16 +1,29 @@
 name: CI
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # The server uses the Windows API and registry, so it cannot be imported on Linux.
+    runs-on: windows-latest
     strategy:
+      fail-fast: false
       matrix:
-        python-version: ['3.9', '3.10', '3.11', '3.12']
+        python-version: ['3.11', '3.12', '3.13', '3.14']
+    env:
+      PYTHONUTF8: '1'
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
-      - run: pip install -r requirements.txt
-      - run: pip install pytest
-      - run: python -m pytest tests/ -v --tb=short || true
+      - run: python -m pip install -r requirements.txt pytest
+      # The other scripts in tests/ need a desktop session or Cheat Engine installed.
+      - run: >-
+          python -m pytest -v --tb=short
+          tests/test_ce_bridge_advanced.py
+          tests/test_ce_bridge_integration.py
+          tests/test_server_startup.py

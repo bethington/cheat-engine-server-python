@@ -5,6 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "cheat-engine-server-python"
 version = "0.1.0"
+requires-python = ">=3.11"
 description = "A Python MCP server for safe Cheat Engine functionality"
 authors = [
     {name = "Anthropic", email = "support@anthropic.com"}
@@ -14,7 +15,7 @@ classifiers = [
     "Private :: Do Not Upload"  # Prevents accidental uploads to PyPI
 ]
 dependencies = [
-    "mcp>=1.0.0",
+    "mcp>=1.0.0,<2",
     "trio>=0.22.0", 
     "psutil>=5.9.0",
     "capstone>=5.0.0"
@@ -28,6 +29,6 @@ bundle-deps = "python:install_deps"
 
 # Custom scripts section for DXT development
 [tool.dxt]
-bundle = "pip install \"mcp[all]\" --target server/lib --upgrade --force-reinstall"
+bundle = "pip install \"mcp[all]<2\" --target server/lib --upgrade --force-reinstall"
 test = "python server/main.py --debug"
 pack = "npx @anthropic-ai/dxt pack"

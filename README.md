@@ -45,7 +45,7 @@ This server operates in **READ-ONLY mode** for safety. It can read and analyze m
 
 ### Prerequisites
 - **Windows 10/11** (64-bit recommended)
-- **Python 3.9 or higher**
+- **Python 3.11 or higher**
 - **Administrator privileges** (for memory access)
 - **Claude Desktop** or compatible MCP client
 
@@ -89,7 +89,7 @@ Quick configuration summary:
 
 ### Step 1: System Requirements
 - **Operating System**: Windows 10/11 (Primary), Linux/macOS (Limited)
-- **Python Version**: 3.9, 3.10, 3.11, or 3.12
+- **Python Version**: 3.11, 3.12, 3.13, or 3.14
 - **Memory**: 4GB RAM minimum, 8GB recommended
 - **Permissions**: Administrator/root access required
 
@@ -496,7 +496,7 @@ A: Yes, all tool results can be saved to files for later reference and analysis.
 ### Troubleshooting Questions
 
 **Q: The server won't start - what should I check?**
-A: Verify Python version (3.9+), install dependencies, and run as Administrator.
+A: Verify Python version (3.11+), install dependencies, and run as Administrator.
 
 **Q: I can't attach to a process - why?**
 A: Check the process whitelist, verify the process is running, and ensure you have Administrator privileges.

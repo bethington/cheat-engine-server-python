@@ -100,7 +100,7 @@
       "linux"
     ],
     "runtimes": {
-      "python": ">=3.8.0 <4"
+      "python": ">=3.11 <4"
     }
   }
 }
