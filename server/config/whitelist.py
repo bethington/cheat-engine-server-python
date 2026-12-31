@@ -6,6 +6,7 @@ Manages allowed processes for security
 import json
 import os
 import logging
+import fnmatch
 import re
 from typing import List, Set, Dict, Any, Optional
 from dataclasses import dataclass
@@ -31,13 +32,8 @@ class WhitelistEntry:
         if self.exact_match:
             return self.process_name.lower() == process_name.lower()
         else:
-            # Pattern matching for non-exact matches
-            try:
-                pattern = self.process_name.replace('*', '.*').replace('?', '.')
-                return bool(re.match(pattern, process_name, re.IGNORECASE))
-            except re.error:
-                # Fallback to exact match if regex is invalid
-                return self.process_name.lower() == process_name.lower()
+            # * and ? are wildcards, and the whole name has to match
+            return fnmatch.fnmatchcase(process_name.lower(), self.process_name.lower())
 
 class ProcessWhitelist:
     """Manages process whitelist for security"""

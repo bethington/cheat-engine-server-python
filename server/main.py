@@ -5,6 +5,7 @@ import sys
 import argparse
 import asyncio
 import logging
+import shutil
 import time
 import uuid
 from pathlib import Path
@@ -22,7 +23,10 @@ from config.settings import ServerConfig
 from config.whitelist import ProcessWhitelist
 from cheatengine.table_parser import CheatTableParser
 from cheatengine.ce_bridge import CheatEngineBridge
+import functools
 import glob
+
+import psutil
 
 # Configure logging
 logging.basicConfig(
@@ -98,6 +102,16 @@ if PYWINAUTO_AVAILABLE:
 # Current attached process
 current_process = None
 
+
+def blocked_when_read_only(tool):
+    """Make a tool that starts or stops programs, or writes files, refuse under --read-only"""
+    @functools.wraps(tool)
+    def wrapper(*tool_args, **tool_kwargs):
+        if args.read_only:
+            return f"Error: {tool.__name__} is not available in read-only mode"
+        return tool(*tool_args, **tool_kwargs)
+    return wrapper
+
 # Initialize cheat table parser
 cheat_table_parser = CheatTableParser()
 
@@ -153,9 +167,9 @@ def attach_to_process(identifier: str, access_level: str = "read") -> str:
         
         # Check whitelist
         if process_whitelist.is_enabled():
-            if isinstance(identifier, str) and not identifier.isdigit():
-                if not process_whitelist.is_allowed(identifier):
-                    return f"Error: Process '{identifier}' not in whitelist"
+            name = psutil.Process(int(identifier)).name() if identifier.isdigit() else identifier
+            if not process_whitelist.is_allowed(name):
+                return f"Error: Process '{name}' not in whitelist"
         
         # Attempt attachment
         process_info = process_manager.attach_process(identifier, access_level)
@@ -256,6 +270,7 @@ def get_whitelisted_applications() -> str:
 
 
 @mcp.tool()
+@blocked_when_read_only
 def launch_application(process_name: str, arguments: str = "", working_directory: str = "") -> str:
     """Launch a whitelisted application
     
@@ -293,8 +308,9 @@ def launch_application(process_name: str, arguments: str = "", working_directory
 
 
 @mcp.tool()
+@blocked_when_read_only
 def terminate_application(pid: int, force: bool = False) -> str:
-    """Terminate a running application
+    """Terminate an application that this server started
     
     Args:
         pid: Process ID to terminate
@@ -411,6 +427,7 @@ def cleanup_terminated_applications() -> str:
 
 
 @mcp.tool()
+@blocked_when_read_only
 def terminate_all_launched_applications(force: bool = False) -> str:
     """Terminate all applications launched in this session
     
@@ -1036,6 +1053,7 @@ def comprehensive_cheat_table_analysis(file_path: str) -> str:
     return extract_cheat_table_addresses(diablo2_path, "table")
 
 @mcp.tool()
+@blocked_when_read_only
 def create_cheat_table_backup(file_path: str) -> str:
     """Create a backup of a cheat table file
     
@@ -1055,7 +1073,15 @@ def create_cheat_table_backup(file_path: str) -> str:
         logger.error(f"Error creating backup: {e}")
         return f"❌ Error creating backup: {str(e)}"
 
+def parse_address_text(address: str):
+    """Return (number, None) for a hex address, or (None, text) for text like game.dll+10"""
+    try:
+        return int(address, 16), None
+    except ValueError:
+        return None, address
+
 @mcp.tool()
+@blocked_when_read_only
 def add_address_to_cheat_table(file_path: str, description: str, address: str, 
                              variable_type: str = "4 Bytes", offsets: str = "", 
                              enabled: bool = False, create_backup: bool = True) -> str:
@@ -1086,22 +1112,7 @@ def add_address_to_cheat_table(file_path: str, description: str, address: str,
                 else:
                     offset_list.append(int(offset_str))
         
-        # Parse address if it's a hex value
-        address_value = None
-        address_string = None
-        
-        if address.startswith('0x'):
-            address_value = int(address, 16)
-        elif '+' in address:
-            # This is a module+offset address like "D2GAME.dll+1107B8"
-            address_string = address
-        else:
-            # Try to parse as regular hex without 0x prefix
-            try:
-                address_value = int(address, 16)
-            except ValueError:
-                # Treat as string address
-                address_string = address
+        address_value, address_string = parse_address_text(address)
         
         # Generate unique ID
         import uuid
@@ -1138,6 +1149,7 @@ def add_address_to_cheat_table(file_path: str, description: str, address: str,
         return f"❌ Error adding address to cheat table: {str(e)}"
 
 @mcp.tool()
+@blocked_when_read_only
 def modify_address_in_cheat_table(file_path: str, entry_id: str, description: str = "", 
                                 address: str = "", variable_type: str = "", 
                                 offsets: str = "", enabled: bool = None, 
@@ -1182,6 +1194,7 @@ def modify_address_in_cheat_table(file_path: str, entry_id: str, description: st
             id=entry_id,
             description=description if description else existing_entry.description,
             address=existing_entry.address,
+            address_string=existing_entry.address_string,
             offsets=existing_entry.offsets.copy() if existing_entry.offsets else [],
             variable_type=variable_type if variable_type else existing_entry.variable_type,
             enabled=enabled if enabled is not None else existing_entry.enabled,
@@ -1193,10 +1206,7 @@ def modify_address_in_cheat_table(file_path: str, entry_id: str, description: st
         
         # Update address if provided
         if address:
-            if address.startswith('0x'):
-                updated_entry.address = int(address, 16)
-            else:
-                updated_entry.address = None  # Module-relative address
+            updated_entry.address, updated_entry.address_string = parse_address_text(address)
         
         # Update offsets if provided
         if offsets:
@@ -1226,6 +1236,7 @@ def modify_address_in_cheat_table(file_path: str, entry_id: str, description: st
         return f"❌ Error modifying address in cheat table: {str(e)}"
 
 @mcp.tool()
+@blocked_when_read_only
 def remove_address_from_cheat_table(file_path: str, entry_id: str, create_backup: bool = True) -> str:
     """Remove an address entry from a cheat table
     
@@ -1252,23 +1263,30 @@ def remove_address_from_cheat_table(file_path: str, entry_id: str, create_backup
         return f"❌ Error removing address from cheat table: {str(e)}"
 
 @mcp.tool()
-def create_new_cheat_table(file_path: str, title: str = "New Cheat Table", target_process: str = "") -> str:
+@blocked_when_read_only
+def create_new_cheat_table(file_path: str, title: str = "New Cheat Table", target_process: str = "",
+                           create_backup: bool = True) -> str:
     """Create a new empty cheat table file
     
     Args:
         file_path: Full path where to create the new .CT file
         title: Title for the cheat table
         target_process: Target process name for the cheat table
+        create_backup: Whether to back up a file that already exists at that path
         
     Returns:
         Result of the operation
     """
     try:
         parser = CheatTableParser()
+        backup_msg = ""
+        if create_backup and Path(file_path).exists():
+            backup_msg = f" (existing file backed up to {parser.create_backup(file_path)})"
+        
         success = parser.create_new_table(file_path, title, target_process)
         
         if success:
-            return f"✅ Successfully created new cheat table:\n" \
+            return f"✅ Successfully created new cheat table{backup_msg}:\n" \
                    f"File: {file_path}\n" \
                    f"Title: {title}\n" \
                    f"Target Process: {target_process if target_process else 'None'}"
@@ -1280,6 +1298,7 @@ def create_new_cheat_table(file_path: str, title: str = "New Cheat Table", targe
         return f"❌ Error creating new cheat table: {str(e)}"
 
 @mcp.tool()
+@blocked_when_read_only
 def write_cheat_table_to_file(source_file_path: str, destination_file_path: str, create_backup: bool = True) -> str:
     """Copy/write a cheat table to a new location
     
@@ -1300,20 +1319,16 @@ def write_cheat_table_to_file(source_file_path: str, destination_file_path: str,
             return f"❌ Could not load source cheat table: {source_file_path}"
         
         # Create backup if destination exists and backup is requested
+        backup_msg = ""
         if create_backup and Path(destination_file_path).exists():
             parser.create_backup(destination_file_path)
+            backup_msg = " (backup of destination created)"
         
-        # Write to destination
-        success = parser.write_table_to_file(destination_file_path, address_list)
-        
-        if success:
-            backup_msg = " (backup of destination created)" if create_backup and Path(destination_file_path).exists() else ""
-            return f"✅ Successfully copied cheat table{backup_msg}:\n" \
-                   f"From: {source_file_path}\n" \
-                   f"To: {destination_file_path}\n" \
-                   f"Entries: {len(address_list.entries)}"
-        else:
-            return "❌ Failed to write cheat table to destination"
+        shutil.copyfile(source_file_path, destination_file_path)
+        return f"✅ Successfully copied cheat table{backup_msg}:\n" \
+               f"From: {source_file_path}\n" \
+               f"To: {destination_file_path}\n" \
+               f"Entries: {len(address_list.entries)}"
             
     except Exception as e:
         logger.error(f"Error writing cheat table to file: {e}")
@@ -2233,7 +2248,6 @@ if __name__ == "__main__":
     # Debug output if enabled
     if args.debug:
         print("Starting File Manager MCP Server...", file=sys.stderr)
-        print(f"Workspace: {args.workspace}", file=sys.stderr)
 
     # Run the server
     mcp.run()

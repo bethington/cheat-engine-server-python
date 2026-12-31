@@ -27,3 +27,4 @@ jobs:
           tests/test_ce_bridge_advanced.py
           tests/test_ce_bridge_integration.py
           tests/test_server_startup.py
+          tests/test_safety.py
