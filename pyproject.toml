@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "cheat-engine-server-python"
 version = "0.1.0"
 requires-python = ">=3.11"
-description = "A Python MCP server for safe Cheat Engine functionality"
+description = "An MCP server for reading and editing Cheat Engine tables, and listing, starting and stopping Windows programs"
 authors = [
     {name = "Ben Ethington"}
 ]

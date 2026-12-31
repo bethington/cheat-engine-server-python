@@ -1,3 +1,5 @@
+> **Out of date.** This page describes memory tools or safety settings that the server does not provide. See the [README](../README.md) for what it does today.
+
 # User Guide: MCP Cheat Engine Server
 
 ## Getting Started in 5 Minutes

@@ -1,3 +1,5 @@
+> **Out of date.** This page describes memory tools or safety settings that the server does not provide. See the [README](../README.md) for what it does today.
+
 # Advanced Cheat Engine Bridge Functionality
 
 This document outlines the advanced functionality that has been added to the Cheat Engine Bridge Module (`ce_bridge.py`).
