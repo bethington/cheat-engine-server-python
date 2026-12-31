@@ -242,7 +242,7 @@ logs/operations.log - Security audit
 ## Version Information
 
 This quick reference is for MCP Cheat Engine Server v0.1.0
-- Compatible with Python 3.9+
+- Compatible with Python 3.11+
 - Requires Windows 10/11 for full functionality
 - Uses MCP protocol for AI integration
 - Read-only mode for safety

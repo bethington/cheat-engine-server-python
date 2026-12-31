@@ -8,7 +8,7 @@ This guide shows you how to connect the MCP Cheat Engine Server to Claude Deskto
 
 - ✅ MCP Cheat Engine Server installed and working
 - ✅ Claude Desktop application installed
-- ✅ Python 3.9+ installed
+- ✅ Python 3.11+ installed
 - ✅ Administrator privileges (for memory access)
 
 ## Step-by-Step Setup
@@ -181,7 +181,7 @@ Once connected, Claude can use these tools:
    ```
 2. **Check Python version:**
    ```bash
-   python --version  # Should be 3.9+
+   python --version  # Should be 3.11+
    ```
 3. **Test imports manually:**
    ```bash

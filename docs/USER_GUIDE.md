@@ -14,7 +14,7 @@ The MCP Cheat Engine Server lets you safely explore and analyze computer memory 
 ## Quick Setup
 
 ### Step 1: Install Python
-Download Python 3.9 or newer from [python.org](https://python.org)
+Download Python 3.11 or newer from [python.org](https://python.org)
 
 ### Step 2: Download Dependencies
 Open PowerShell as Administrator and run:
