@@ -4,6 +4,7 @@ Handles execution and termination of whitelisted applications
 """
 
 import os
+import shutil
 import sys
 import subprocess
 import logging
@@ -21,6 +22,13 @@ from config.whitelist import ProcessWhitelist
 
 logger = logging.getLogger(__name__)
 
+def process_create_time(pid: int) -> Optional[float]:
+    """When a running process started, or None if there isn't one with this PID"""
+    try:
+        return psutil.Process(pid).create_time()
+    except psutil.Error:
+        return None
+
 @dataclass
 class LaunchedApplication:
     """Information about a launched application"""
@@ -31,6 +39,15 @@ class LaunchedApplication:
     command_line: List[str]
     working_directory: str
     status: str = "running"  # running, terminated, crashed
+    create_time: Optional[float] = None  # Tells this program from a later one with the same PID
+    
+    def __post_init__(self):
+        if self.create_time is None:
+            self.create_time = process_create_time(self.pid)
+    
+    def is_running(self) -> bool:
+        """Whether this program, and not another with its PID, is still running"""
+        return self.create_time is not None and process_create_time(self.pid) == self.create_time
     
     def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary for serialization"""
@@ -41,7 +58,8 @@ class LaunchedApplication:
             'launch_time': self.launch_time.isoformat(),
             'command_line': self.command_line,
             'working_directory': self.working_directory,
-            'status': self.status
+            'status': self.status,
+            'create_time': self.create_time
         }
 
 class ApplicationLauncher:
@@ -88,7 +106,8 @@ class ApplicationLauncher:
                 try:
                     # Check if process is still running
                     pid = app_data['pid']
-                    if psutil.pid_exists(pid):
+                    create_time = app_data.get('create_time')
+                    if create_time is not None and process_create_time(pid) == create_time:
                         app = LaunchedApplication(
                             process_name=app_data['process_name'],
                             pid=pid,
@@ -96,7 +115,8 @@ class ApplicationLauncher:
                             launch_time=datetime.fromisoformat(app_data['launch_time']),
                             command_line=app_data['command_line'],
                             working_directory=app_data['working_directory'],
-                            status='running'
+                            status='running',
+                            create_time=create_time
                         )
                         self.launched_applications[pid] = app
                         logger.info(f"Restored session for PID {pid}: {app.process_name}")
@@ -138,16 +158,11 @@ class ApplicationLauncher:
         if os.path.isabs(process_name) and os.path.exists(process_name):
             return process_name
         
-        # Try just the name in PATH
-        try:
-            result = subprocess.run(['where', process_name], 
-                                  capture_output=True, text=True, shell=True)
-            if result.returncode == 0:
-                paths = result.stdout.strip().split('\n')
-                if paths and paths[0].strip():
-                    return paths[0].strip()
-        except:
-            pass
+        # Try just the name in PATH. Never through a shell, which would run
+        # any command placed in the name.
+        found = shutil.which(process_name)
+        if found:
+            return os.path.abspath(found)
         
         # Search in common system paths
         for search_path in self.system_paths + self.common_app_paths:
@@ -166,11 +181,12 @@ class ApplicationLauncher:
         
         return None
     
-    def _find_running_process(self, process_name: str) -> Optional[int]:
-        """Find a running process by name
+    def _find_running_process(self, process_name: str, launch_time: datetime) -> Optional[int]:
+        """Find the process that a launcher started, by name
         
         Args:
             process_name: Name of the process to find
+            launch_time: When this server ran the launcher
             
         Returns:
             PID of the running process, or None if not found
@@ -204,9 +220,11 @@ class ApplicationLauncher:
                             
                             # Make sure it's not one we already launched
                             if pid not in self.launched_applications:
-                                # Check if this is a recently created process (within last 10 seconds)
-                                process_age = time.time() - proc.info['create_time']
-                                if process_age <= 10:  # Recently created
+                                # Only accept one created within 10 seconds of the launch, so a
+                                # program the user started isn't taken for ours. The clocks can
+                                # differ by a few milliseconds.
+                                delay = proc.info['create_time'] - launch_time.timestamp()
+                                if -0.1 <= delay <= 10:
                                     logger.info(f"Found recently created process: PID {pid} ({proc.info['name']}) for {process_name}")
                                     return pid
                                     
@@ -278,6 +296,8 @@ class ApplicationLauncher:
             logger.info(f"Launching application: {' '.join(cmd_line)}")
             logger.info(f"Working directory: {working_directory}")
             
+            launch_time = datetime.now()
+            
             # Launch the process - use startupinfo to detach properly on Windows
             if sys.platform == 'win32':
                 # Windows constants for subprocess
@@ -318,13 +338,13 @@ class ApplicationLauncher:
                                 time.sleep(2)  # Give time for UAC and process startup
                                 
                                 # Try to find the process that was just launched
-                                actual_pid = self._find_running_process(process_name)
+                                actual_pid = self._find_running_process(process_name, launch_time)
                                 if actual_pid:
                                     app = LaunchedApplication(
                                         process_name=process_name,
                                         pid=actual_pid,
                                         exe_path=exe_path,
-                                        launch_time=datetime.now(),
+                                        launch_time=launch_time,
                                         command_line=cmd_line,
                                         working_directory=working_directory,
                                         status='running'
@@ -365,7 +385,7 @@ class ApplicationLauncher:
                     process_name=process_name,
                     pid=process.pid,
                     exe_path=exe_path,
-                    launch_time=datetime.now(),
+                    launch_time=launch_time,
                     command_line=cmd_line,
                     working_directory=working_directory,
                     status='running'
@@ -384,14 +404,14 @@ class ApplicationLauncher:
                 time.sleep(1.5)
                 
                 # Try to find the actual running process by name
-                actual_pid = self._find_running_process(process_name)
+                actual_pid = self._find_running_process(process_name, launch_time)
                 if actual_pid:
                     # Found the actual running process
                     app = LaunchedApplication(
                         process_name=process_name,
                         pid=actual_pid,
                         exe_path=exe_path,
-                        launch_time=datetime.now(),
+                        launch_time=launch_time,
                         command_line=cmd_line,
                         working_directory=working_directory,
                         status='running'
@@ -412,7 +432,7 @@ class ApplicationLauncher:
                         process_name=process_name,
                         pid=process.pid,
                         exe_path=exe_path,
-                        launch_time=datetime.now(),
+                        launch_time=launch_time,
                         command_line=cmd_line,
                         working_directory=working_directory,
                         status='launched'  # Special status for launcher-spawned apps
@@ -450,23 +470,12 @@ class ApplicationLauncher:
         try:
             # Check if we launched this process
             if pid not in self.launched_applications:
-                # Check if process exists anyway
-                if not psutil.pid_exists(pid):
-                    return False, f"Process {pid} does not exist"
-                
-                # Allow termination of any process if it exists
-                logger.warning(f"Terminating process {pid} that was not launched by this session")
+                return False, f"Process {pid} was not started by this server, so it was not stopped"
             
-            # Get process object
-            try:
-                process = psutil.Process(pid)
-                process_name = process.name()
-            except psutil.NoSuchProcess:
-                # Remove from our tracking if it's already gone
-                if pid in self.launched_applications:
-                    self.launched_applications[pid].status = 'terminated'
-                    self._save_session()
-                return True, f"Process {pid} was already terminated"
+            if not self.launched_applications[pid].is_running():
+                raise psutil.NoSuchProcess(pid)
+            process = psutil.Process(pid)
+            process_name = process.name()
             
             logger.info(f"Terminating process {pid} ({process_name}), force={force}")
             
@@ -530,13 +539,14 @@ class ApplicationLauncher:
                 continue
                 
             if app.status in ['running', 'launched']:
-                if not psutil.pid_exists(pid):
+                if not app.is_running():
                     # For apps where the original PID no longer exists, try to find the actual process
                     # This handles both launcher-spawned apps and apps that immediately spawn new processes
-                    actual_pid = self._find_running_process(app.process_name)
+                    actual_pid = self._find_running_process(app.process_name, app.launch_time)
                     if actual_pid and actual_pid != pid:
                         # Update to the actual running process
                         app.pid = actual_pid
+                        app.create_time = process_create_time(actual_pid)
                         app.status = 'running'
                         # Move the entry to the new PID
                         del self.launched_applications[pid]

@@ -8,7 +8,7 @@ import struct
 import logging
 import shutil
 import time
-from typing import Dict, List, Optional, Any, BinaryIO
+from typing import Callable, Dict, List, Optional, Any, BinaryIO
 from dataclasses import dataclass
 from pathlib import Path
 import xml.etree.ElementTree as ET
@@ -435,12 +435,10 @@ class CheatTableParser:
             
             if address_text:
                 # Handle module-relative addresses like "D2GAME.dll+1107B8"
-                if '+' in address_text:
-                    # Store the original address text for module+offset addresses
+                # and symbols like "hp_ptr" by keeping their text
+                address = self._parse_address(address_text)
+                if address is None:
                     address_string = address_text
-                else:
-                    # Try to parse as direct address
-                    address = self._parse_address(address_text)
             
             # Parse offsets
             offsets = []
@@ -475,7 +473,7 @@ class CheatTableParser:
                 value = value_elem.get('Value')
             
             # Parse enabled state
-            enabled = entry_elem.get('Enabled', '0') == '1'
+            enabled = '1' in (entry_elem.get('Enabled'), self._get_xml_text(entry_elem, 'Enabled'))
             
             # Parse hotkey
             hotkey = None
@@ -719,9 +717,14 @@ class CheatTableParser:
                 raise FileNotFoundError(f"Original file not found: {file_path}")
             
             # Create backup filename with timestamp
+            # A number is added if that name is taken, so no backup replaces another
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            backup_name = f"{original_path.stem}_backup_{timestamp}{original_path.suffix}"
-            backup_path = original_path.parent / backup_name
+            name = f"{original_path.stem}_backup_{timestamp}"
+            backup_path = original_path.with_name(name + original_path.suffix)
+            copy_number = 2
+            while backup_path.exists():
+                backup_path = original_path.with_name(f"{name}_{copy_number}{original_path.suffix}")
+                copy_number += 1
             
             # Copy the file
             shutil.copy2(file_path, backup_path)
@@ -733,37 +736,63 @@ class CheatTableParser:
             logger.error(f"Error creating backup for {file_path}: {e}")
             raise
     
-    def add_address_to_table(self, file_path: str, new_entry: CheatEntry, create_backup: bool = True) -> bool:
+    def _edit_xml(self, file_path: str, create_backup: bool, edit: Callable[[ET.Element], bool]) -> bool:
         """
-        Add a new address entry to an existing cheat table
+        Change a table's XML in place, so everything the edit doesn't touch is kept
         
         Args:
             file_path: Path to the .CT file
-            new_entry: CheatEntry object to add
-            create_backup: Whether to create a backup before modifying
+            create_backup: Whether to create a backup before writing
+            edit: Changes the CheatTable element, and returns False to leave the file alone
             
         Returns:
-            True if successful, False otherwise
+            True if the file was changed, False otherwise
         """
         try:
-            if create_backup:
-                self.create_backup(file_path)
-            
-            # Load existing table
-            address_list = self.parse_file(file_path)
-            if not address_list:
-                logger.error(f"Could not load existing table: {file_path}")
+            original = Path(file_path).read_bytes()
+            xml_parser = ET.XMLParser(target=ET.TreeBuilder(insert_comments=True, insert_pis=True))
+            root = ET.fromstring(original, parser=xml_parser)
+            table = root if root.tag == 'CheatTable' else root.find('.//CheatTable')
+            if table is None:
+                logger.error(f"No CheatTable element found in {file_path}")
                 return False
             
-            # Add new entry
-            address_list.entries.append(new_entry)
+            if not edit(table):
+                return False
             
-            # Write back to file
-            return self.write_table_to_file(file_path, address_list)
+            changed = ET.tostring(root, encoding='utf-8', xml_declaration=True)
+            if b'\r\n' in original:
+                changed = changed.replace(b'\n', b'\r\n')
+            
+            if create_backup:
+                self.create_backup(file_path)
+            Path(file_path).write_bytes(changed)
+            return True
             
         except Exception as e:
-            logger.error(f"Error adding address to table {file_path}: {e}")
+            logger.error(f"Error editing table {file_path}: {e}")
             return False
+    
+    def _find_xml_entry(self, table: ET.Element, entry_id: str):
+        """Return the element that holds an entry, and the entry, or (None, None)"""
+        for parent in table.iter():
+            for child in parent:
+                if child.tag == 'CheatEntry' and self._get_xml_text(child, 'ID') == entry_id:
+                    return parent, child
+        logger.error(f"Entry with ID {entry_id} not found")
+        return None, None
+    
+    @staticmethod
+    def _set_xml_text(entry_elem: ET.Element, tag: str, text: Optional[str]) -> None:
+        """Set a child element's text, adding the element if needed. None removes it."""
+        elem = entry_elem.find(tag)
+        if text is None:
+            if elem is not None:
+                entry_elem.remove(elem)
+            return
+        if elem is None:
+            elem = ET.SubElement(entry_elem, tag)
+        elem.text = text
     
     def write_table_to_file(self, file_path: str, address_list: 'AddressList') -> bool:
         """
@@ -817,6 +846,13 @@ class CheatTableParser:
             logger.error(f"Error writing table to file {file_path}: {e}")
             return False
     
+    @staticmethod
+    def _address_text(entry: CheatEntry) -> Optional[str]:
+        """An entry's address as text: "D2GAME.dll+1107B8", or hex for a plain number"""
+        if entry.address_string:
+            return entry.address_string
+        return hex(entry.address) if entry.address is not None else None
+    
     def _write_cheat_entry_xml(self, parent: ET.Element, entry: CheatEntry) -> None:
         """Write a single CheatEntry to XML"""
         cheat_entry = ET.SubElement(parent, "CheatEntry")
@@ -825,13 +861,8 @@ class CheatTableParser:
         ET.SubElement(cheat_entry, "ID").text = str(entry.id)
         ET.SubElement(cheat_entry, "Description").text = entry.description or ""
         
-        # Handle both numeric addresses and module+offset addresses
-        if entry.address_string:
-            # Module+offset address (e.g., "D2GAME.dll+1107B8")
-            ET.SubElement(cheat_entry, "Address").text = entry.address_string
-        elif entry.address is not None:
-            # Numeric address
-            ET.SubElement(cheat_entry, "Address").text = hex(entry.address)
+        if self._address_text(entry) is not None:
+            ET.SubElement(cheat_entry, "Address").text = self._address_text(entry)
         
         ET.SubElement(cheat_entry, "VariableType").text = entry.variable_type
         
@@ -904,40 +935,43 @@ class CheatTableParser:
         Args:
             file_path: Path to the .CT file
             entry_id: ID of the entry to modify
-            updated_entry: Updated CheatEntry object
+            updated_entry: CheatEntry with the new description, address, type, offsets and state
             create_backup: Whether to create a backup before modifying
             
         Returns:
             True if successful, False otherwise
         """
-        try:
-            if create_backup:
-                self.create_backup(file_path)
-            
-            # Load existing table
-            address_list = self.parse_file(file_path)
-            if not address_list:
-                logger.error(f"Could not load existing table: {file_path}")
+        def edit(table: ET.Element) -> bool:
+            _, elem = self._find_xml_entry(table, entry_id)
+            if elem is None:
                 return False
+            current = self._parse_xml_entry(elem)
             
-            # Find and update entry
-            found = False
-            for i, entry in enumerate(address_list.entries):
-                if entry.id == entry_id:
-                    address_list.entries[i] = updated_entry
-                    found = True
-                    break
+            if updated_entry.description != current.description:
+                # Cheat Engine puts quotes around descriptions
+                quoted = self._get_xml_text(elem, 'Description').startswith('"')
+                text = f'"{updated_entry.description}"' if quoted else updated_entry.description
+                self._set_xml_text(elem, 'Description', text)
             
-            if not found:
-                logger.error(f"Entry with ID {entry_id} not found")
-                return False
+            if self._address_text(updated_entry) != self._address_text(current):
+                self._set_xml_text(elem, 'Address', self._address_text(updated_entry))
             
-            # Write back to file
-            return self.write_table_to_file(file_path, address_list)
+            if updated_entry.variable_type != current.variable_type:
+                self._set_xml_text(elem, 'VariableType', updated_entry.variable_type)
             
-        except Exception as e:
-            logger.error(f"Error modifying address in table {file_path}: {e}")
-            return False
+            if updated_entry.offsets != current.offsets:
+                self._set_xml_text(elem, 'Offsets', None)
+                if updated_entry.offsets:
+                    offsets_elem = ET.SubElement(elem, 'Offsets')
+                    for offset in updated_entry.offsets:
+                        ET.SubElement(offsets_elem, 'Offset').text = hex(offset)
+            
+            if updated_entry.enabled != current.enabled:
+                elem.attrib.pop('Enabled', None)
+                self._set_xml_text(elem, 'Enabled', '1' if updated_entry.enabled else None)
+            return True
+        
+        return self._edit_xml(file_path, create_backup, edit)
     
     def remove_address_from_table(self, file_path: str, entry_id: str, create_backup: bool = True) -> bool:
         """
@@ -951,30 +985,20 @@ class CheatTableParser:
         Returns:
             True if successful, False otherwise
         """
-        try:
-            if create_backup:
-                self.create_backup(file_path)
-            
-            # Load existing table
-            address_list = self.parse_file(file_path)
-            if not address_list:
-                logger.error(f"Could not load existing table: {file_path}")
+        def edit(table: ET.Element) -> bool:
+            parent, elem = self._find_xml_entry(table, entry_id)
+            if elem is None:
                 return False
             
-            # Find and remove entry
-            original_count = len(address_list.entries)
-            address_list.entries = [entry for entry in address_list.entries if entry.id != entry_id]
-            
-            if len(address_list.entries) == original_count:
-                logger.error(f"Entry with ID {entry_id} not found")
-                return False
-            
-            # Write back to file
-            return self.write_table_to_file(file_path, address_list)
-            
-        except Exception as e:
-            logger.error(f"Error removing address from table {file_path}: {e}")
-            return False
+            # Entries grouped under this one take its place
+            grouped = elem.find('CheatEntries')
+            position = list(parent).index(elem)
+            parent.remove(elem)
+            for child in reversed(grouped if grouped is not None else []):
+                parent.insert(position, child)
+            return True
+        
+        return self._edit_xml(file_path, create_backup, edit)
     
     def create_new_table(self, file_path: str, title: str = "New Cheat Table", target_process: str = "") -> bool:
         """
@@ -1173,25 +1197,15 @@ class CheatTableParser:
         Returns:
             True if successful, False otherwise
         """
-        try:
-            if create_backup:
-                self.create_backup(file_path)
-            
-            # Load existing table with full structure preservation
-            cheat_table = self.parse_file(file_path)
-            if not cheat_table:
-                logger.error(f"Could not load existing table: {file_path}")
-                return False
-            
-            # Add new entry
-            cheat_table.entries.append(new_entry)
-            
-            # Write back to file preserving structure
-            return self.write_cheat_table_preserving_structure(file_path, cheat_table)
-            
-        except Exception as e:
-            logger.error(f"Error adding address to table {file_path}: {e}")
-            return False
+        def edit(table: ET.Element) -> bool:
+            entries_elem = table.find('CheatEntries')
+            if entries_elem is None:
+                entries_elem = ET.SubElement(table, 'CheatEntries')
+            self._write_cheat_entry_xml(entries_elem, new_entry)
+            ET.indent(entries_elem[-1], level=2)
+            return True
+        
+        return self._edit_xml(file_path, create_backup, edit)
     
     def parse_file_to_addresslist(self, file_path: str) -> Optional['AddressList']:
         """

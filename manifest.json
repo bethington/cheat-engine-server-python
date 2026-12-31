@@ -16,8 +16,7 @@
     "mcp_config": {
       "command": "python",
       "args": [
-        "${__dirname}/server/main.py",
-        "--workspace=${user_config.workspace_directory}"
+        "${__dirname}/server/main.py"
       ],
       "env": {
         "DEBUG": "${user_config.debug_mode}",
@@ -80,11 +79,11 @@
     },
     {
       "name": "create_new_cheat_table",
-      "description": "Creates an empty table, replacing any file already there"
+      "description": "Creates an empty table. A file already there is backed up, then replaced."
     },
     {
       "name": "write_cheat_table_to_file",
-      "description": "Copies a table's entries to another file"
+      "description": "Copies a table to another file"
     },
     {
       "name": "list_processes",
@@ -120,7 +119,7 @@
     },
     {
       "name": "terminate_application",
-      "description": "Stops a program by process ID"
+      "description": "Stops a program the server started, by process ID"
     },
     {
       "name": "terminate_all_launched_applications",
@@ -140,13 +139,6 @@
   ],
   "license": "MIT",
   "user_config": {
-    "workspace_directory": {
-      "type": "directory",
-      "title": "Workspace Directory",
-      "description": "Directory to use as workspace",
-      "default": "${HOME}/Documents",
-      "required": false
-    },
     "debug_mode": {
       "type": "boolean",
       "title": "Debug Mode",
@@ -158,9 +150,7 @@
   "compatibility": {
     "claude_desktop": ">=0.10.0",
     "platforms": [
-      "darwin",
-      "win32",
-      "linux"
+      "win32"
     ],
     "runtimes": {
       "python": ">=3.11 <4"

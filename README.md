@@ -8,20 +8,21 @@ It does **not** read, scan or change another program's memory. Cheat Engine itse
 
 - "What's in this cheat table?" Addresses, structures, the Lua script and disassembler comments.
 - "Export its addresses as CSV."
-- "Add this address to the table." The original is backed up first, unless you turn that off.
+- "Add this address to the table." The original is backed up first, unless the assistant turns that off.
 - "Is Notepad running? Start it."
 
 ## Before you use it
 
-**This server is not read-only.** Use it with an assistant that asks before each tool call, and read this list first:
+**This server is not read-only unless you start it with `--read-only`.** Use it with an assistant that asks before each tool call, and read this list first:
 
-- **It can stop any program your account can stop,** by process ID. It isn't limited to programs it started, or to the whitelist.
-- **It can write files anywhere your account can.** `create_new_cheat_table` replaces an existing file without a backup.
-- **`--read-only` does very little.** It only stops `attach_to_process` from asking for full access. Starting and stopping programs and writing files still work.
-- **The whitelist has gaps.** It limits which programs are listed, started, or attached to by name. Attaching by process ID skips it.
+- **It can write files anywhere your account can.** A file it changes or replaces is backed up beside the original first, unless the assistant turns that off.
+- **It can start programs, but only ones whose file name is on the whitelist.** A program such as PowerShell can do anything your account can, so choose entries with care.
+- **It can stop only programs it started.** Unsaved work in them is lost.
 - **There is no audit log.** Messages go to standard error only.
 
-**Known bug:** if an entry's address is relative to a module, such as `game.dll+10`, `modify_address_in_cheat_table` deletes that address, even when you only change the description. Keep the backup.
+With `--read-only`, the tools that start or stop programs or write tables refuse to run. The server still writes its own whitelist and session files.
+
+**Known bug:** the tools that read a table show "Not set" or "None" for an address that isn't a plain number, such as `game.dll+10`. Editing the table keeps the address.
 
 ## Install
 
@@ -74,9 +75,9 @@ Windows may refuse to open some programs unless your MCP client runs as Administ
 | `create_cheat_table_backup` | Copies a table to a time-stamped file beside it |
 | `add_address_to_cheat_table` | Adds an entry |
 | `modify_address_in_cheat_table` | Changes an entry |
-| `remove_address_from_cheat_table` | Removes an entry |
-| `create_new_cheat_table` | Creates an empty table, replacing any file already there |
-| `write_cheat_table_to_file` | Copies a table's entries to another file |
+| `remove_address_from_cheat_table` | Removes an entry. Entries grouped under it are kept. |
+| `create_new_cheat_table` | Creates an empty table. A file already there is backed up, then replaced. |
+| `write_cheat_table_to_file` | Copies a table to another file |
 
 ### Programs
 
@@ -90,7 +91,7 @@ Windows may refuse to open some programs unless your MCP client runs as Administ
 | `launch_application` | Starts a whitelisted program |
 | `get_launched_applications` | Lists programs the server started |
 | `get_application_info` | Shows details of one of them |
-| `terminate_application` | Stops a program by process ID |
+| `terminate_application` | Stops a program the server started, by process ID |
 | `terminate_all_launched_applications` | Stops every program the server started |
 | `cleanup_terminated_applications` | Forgets programs that have already stopped |
 
@@ -118,16 +119,16 @@ Restart the server after a change. Setting `enabled` to `false` turns the whitel
 |---|---|
 | `--config FILE` | Reads settings from a JSON file. The whitelist is then looked up beside that file. |
 | `--debug` | Shows more detail on standard error |
-| `--read-only` | See [Before you use it](#before-you-use-it) |
+| `--read-only` | Blocks the tools that start or stop programs or write tables |
 
 ## Tests
 
 ```powershell
 pip install pytest
-python -m pytest tests/test_ce_bridge_advanced.py tests/test_ce_bridge_integration.py tests/test_server_startup.py
+python -m pytest tests/test_ce_bridge_advanced.py tests/test_ce_bridge_integration.py tests/test_server_startup.py tests/test_safety.py
 ```
 
-GitHub Actions runs these on Windows with Python 3.11 to 3.14. One of them starts the server and checks that this page lists exactly the tools it offers. The other scripts in `tests/` need a desktop session or Cheat Engine.
+GitHub Actions runs these on Windows with Python 3.11 to 3.14. They start the server, check the limits described above, and check that this page lists exactly the tools it offers. The other scripts in `tests/` need a desktop session or Cheat Engine.
 
 ## More
 
