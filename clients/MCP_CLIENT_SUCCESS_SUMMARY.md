@@ -13,7 +13,7 @@ I have created a comprehensive MCP client for the Cheat Engine Server that demon
    - Terminates application cleanly
 
 2. **✅ Cheat Table Loading & Analysis**
-   - Loads `C:\Users\benam\Documents\My Cheat Tables\Diablo II.CT`
+   - Loads `C:\Users\[Username]\Documents\My Cheat Tables\Diablo II.CT`
    - Parses binary `.CT` format (50 entries found)
    - Extracts all memory addresses with detailed analysis
    - Supports both XML and binary cheat table formats

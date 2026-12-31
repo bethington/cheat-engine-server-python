@@ -2,7 +2,7 @@
 
 ## Overview
 
-The MCP Cheat Engine Server has been enhanced with comprehensive filesystem integration capabilities for directly reading and managing cheat table (.CT) files from the file system. This enhancement allows seamless access to cheat tables stored in standard directories like `C:\Users\benam\Documents\My Cheat Tables\`.
+The MCP Cheat Engine Server has been enhanced with comprehensive filesystem integration capabilities for directly reading and managing cheat table (.CT) files from the file system. This enhancement allows seamless access to cheat tables stored in standard directories like `C:\Users\[Username]\Documents\My Cheat Tables\`.
 
 ## Key Features
 
@@ -30,7 +30,7 @@ The MCP Cheat Engine Server has been enhanced with comprehensive filesystem inte
 **Purpose**: Browse and analyze cheat table directories
 
 **Parameters**:
-- `directory_path` (optional): Directory to browse (defaults to `C:\Users\benam\Documents\My Cheat Tables`)
+- `directory_path` (optional): Directory to browse (defaults to `C:\Users\[Username]\Documents\My Cheat Tables`)
 
 **Returns**: Comprehensive directory listing with:
 - Directory size and statistics
@@ -76,7 +76,7 @@ result = await session.call_tool("list_cheat_tables", {
 **Example Usage**:
 ```python
 result = await session.call_tool("load_cheat_table", {
-    "file_path": "C:\\Users\\benam\\Documents\\My Cheat Tables\\Diablo II.CT"
+    "file_path": "C:\\Users\\[Username]\\Documents\\My Cheat Tables\\Diablo II.CT"
 })
 ```
 
@@ -227,12 +227,12 @@ async def analyze_cheat_tables():
     
     # Load specific table
     diablo_data = await session.call_tool("load_cheat_table", {
-        "file_path": "C:\\Users\\benam\\Documents\\My Cheat Tables\\Diablo II.CT"
+        "file_path": "C:\\Users\\[Username]\\Documents\\My Cheat Tables\\Diablo II.CT"
     })
     
     # Extract in CSV format for analysis
     csv_data = await session.call_tool("extract_cheat_table_addresses", {
-        "file_path": "C:\\Users\\benam\\Documents\\My Cheat Tables\\Diablo II.CT",
+        "file_path": "C:\\Users\\[Username]\\Documents\\My Cheat Tables\\Diablo II.CT",
         "address_format": "csv"
     })
     

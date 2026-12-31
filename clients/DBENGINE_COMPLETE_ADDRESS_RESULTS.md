@@ -21,7 +21,7 @@ This document summarizes the successful testing of the MCP Cheat Engine Server w
 
 ### 2. Cheat Table Loading
 - **Status:** ✅ SUCCESS
-- **File:** `C:\Users\benam\Documents\My Cheat Tables\Diablo II.CT`
+- **File:** `C:\Users\[Username]\Documents\My Cheat Tables\Diablo II.CT`
 - **File Size:** 155,737 bytes (152.1 KB)
 - **Format:** Binary .CT format
 - **Parser:** Limited support mode

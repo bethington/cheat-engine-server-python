@@ -71,7 +71,7 @@ class DBEngineCheatTableClient:
             await asyncio.sleep(3)
             
             # Step 3: Load cheat table
-            cheat_table_path = r"C:\Users\benam\Documents\My Cheat Tables\Diablo II.CT"
+            cheat_table_path = str(Path.home() / "Documents" / "My Cheat Tables" / "Diablo II.CT")
             if not await self.load_cheat_table(cheat_table_path):
                 await self.cleanup()
                 return False
@@ -470,7 +470,7 @@ async def main():
 
 if __name__ == "__main__":
     # Check if cheat table file exists before starting
-    cheat_table_path = r"C:\Users\benam\Documents\My Cheat Tables\Diablo II.CT"
+    cheat_table_path = str(Path.home() / "Documents" / "My Cheat Tables" / "Diablo II.CT")
     if not Path(cheat_table_path).exists():
         logger.warning(f"⚠️ Cheat table not found: {cheat_table_path}")
         logger.info("💡 The client will demonstrate functionality even without the cheat table")

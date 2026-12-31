@@ -48,17 +48,17 @@ Add the following configuration to your `claude_desktop_config.json` file:
     "cheat-engine": {
       "command": "python",
       "args": [
-        "C:\\Users\\benam\\source\\dxt\\cheat-engine-server-python\\server\\main.py",
+        "C:\\path\\to\\cheat-engine-server-python\\server\\main.py",
         "--debug",
         "--read-only"
       ],
-      "cwd": "C:\\Users\\benam\\source\\dxt\\cheat-engine-server-python"
+      "cwd": "C:\\path\\to\\cheat-engine-server-python"
     }
   }
 }
 ```
 
-**⚠️ Important:** Replace `C:\\Users\\benam\\source\\dxt\\cheat-engine-server-python` with your actual installation path.
+**⚠️ Important:** Replace `C:\\path\\to\\cheat-engine-server-python` with your actual installation path.
 
 ### Step 4: Customize for Your System
 

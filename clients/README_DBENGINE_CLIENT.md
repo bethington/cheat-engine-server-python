@@ -44,12 +44,12 @@ This MCP (Model Context Protocol) client demonstrates the complete workflow of t
 ### Prerequisites
 - Windows system with UAC
 - DBEngine installed at `C:\dbengine\dbengine-x86_64.exe`
-- (Optional) Diablo II cheat table at `C:\Users\benam\Documents\My Cheat Tables\Diablo II.CT`
+- (Optional) Diablo II cheat table at `C:\Users\[Username]\Documents\My Cheat Tables\Diablo II.CT`
 
 ### Running the Client
 
 ```bash
-cd c:\Users\benam\source\dxt\cheat-engine-server-python
+cd c:\path\to\cheat-engine-server-python
 python clients/dbengine_cheat_table_client.py
 ```
 
@@ -81,7 +81,7 @@ python clients/dbengine_cheat_table_client.py
 
 📋 Step 2: Loading Cheat Table
 ----------------------------------------
-📁 Table path: C:\Users\benam\Documents\My Cheat Tables\Diablo II.CT
+📁 Table path: C:\Users\[Username]\Documents\My Cheat Tables\Diablo II.CT
 🔄 Parsing cheat table...
 ✅ Cheat table loaded successfully!
 📊 Table title: Binary Cheat Table

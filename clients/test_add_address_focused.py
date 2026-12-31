@@ -27,7 +27,7 @@ async def test_add_address_functionality():
             await session.initialize()
             
             # Test file path
-            test_file = r"C:\Users\benam\Documents\My Cheat Tables\Diablo II.CT"
+            test_file = str(Path.home() / "Documents" / "My Cheat Tables" / "Diablo II.CT")
             
             print("=" * 60)
             print("FOCUSED TEST: Add Address to Cheat Table")
@@ -154,7 +154,7 @@ async def test_add_address_functionality():
             
             # Step 6: Test creating a new table and adding address
             print("Step 6: Testing with new empty table...")
-            new_table_path = r"C:\Users\benam\Documents\My Cheat Tables\Test_Add_Address.CT"
+            new_table_path = str(Path.home() / "Documents" / "My Cheat Tables" / "Test_Add_Address.CT")
             
             try:
                 # Create new table

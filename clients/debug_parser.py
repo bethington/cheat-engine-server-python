@@ -5,6 +5,7 @@ Debug parser directly
 
 import sys
 import os
+from pathlib import Path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'server'))
 
 from cheatengine.table_parser import CheatTableParser
@@ -15,7 +16,7 @@ logging.basicConfig(level=logging.DEBUG)
 
 # Test parsing
 parser = CheatTableParser()
-test_file = r"C:\Users\benam\Documents\My Cheat Tables\Diablo II.CT"
+test_file = str(Path.home() / "Documents" / "My Cheat Tables" / "Diablo II.CT")
 
 print("Testing direct parsing...")
 try:

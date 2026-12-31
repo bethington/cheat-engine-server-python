@@ -130,7 +130,7 @@ def main():
     print("="*50)
     
     # Default cheat table path
-    default_path = r"C:\\Users\\benam\\Documents\\My Cheat Tables\\Diablo II.CT"
+    default_path = str(Path.home() / "Documents" / "My Cheat Tables" / "Diablo II.CT")
     
     # Check if file exists
     if Path(default_path).exists():

@@ -7,9 +7,8 @@
   "description": "A Python MCP server for safe Cheat Engine functionality",
   "long_description": "This extension provides safe, structured access to Cheat Engine functionality for code debugging, memory analysis, and educational reverse engineering through the Model Context Protocol.",
   "author": {
-    "name": "Anthropic",
-    "email": "support@anthropic.com",
-    "url": "https://github.com/anthropics"
+    "name": "Ben Ethington",
+    "url": "https://github.com/bethington"
   },
   "server": {
     "type": "python",

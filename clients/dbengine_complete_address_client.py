@@ -83,7 +83,7 @@ class DBEngineCompleteAddressClient:
                 return False
             
             # Step 2: Load cheat table
-            cheat_table_path = r"C:\Users\benam\Documents\My Cheat Tables\Diablo II.CT"
+            cheat_table_path = str(Path.home() / "Documents" / "My Cheat Tables" / "Diablo II.CT")
             if not await self.load_cheat_table(cheat_table_path):
                 logger.error("❌ Failed to load cheat table - aborting test")
                 return False

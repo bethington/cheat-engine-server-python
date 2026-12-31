@@ -15,6 +15,7 @@ import os
 from typing import Dict, Any, Optional
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+from pathlib import Path
 
 # Configure logging
 logging.basicConfig(
@@ -86,7 +87,7 @@ class EnhancedDiablo2TestClient:
         print("ENHANCED DIABLO II CHEAT TABLE PARSING TEST")
         print("=" * 70)
         
-        diablo2_path = r"C:\Users\benam\Documents\My Cheat Tables\Diablo II.CT"
+        diablo2_path = str(Path.home() / "Documents" / "My Cheat Tables" / "Diablo II.CT")
         
         # Test 1: Table format (matching the expected output)
         print("\n1. DIABLO II CHEAT TABLE - TABLE FORMAT")

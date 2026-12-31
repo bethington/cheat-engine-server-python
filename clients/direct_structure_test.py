@@ -16,7 +16,7 @@ def test_structure_preservation_direct():
     """Test structure preservation using direct parser access."""
     
     # Test file path
-    test_file = Path(r"C:\Users\benam\Documents\My Cheat Tables\Diablo II.CT")
+    test_file = Path.home() / "Documents" / "My Cheat Tables" / "Diablo II.CT"
     
     if not test_file.exists():
         print(f"❌ Test file not found: {test_file}")

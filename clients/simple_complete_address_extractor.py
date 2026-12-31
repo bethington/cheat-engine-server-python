@@ -150,7 +150,7 @@ def main():
         extractor = SimpleCompleteAddressExtractor()
         
         # Extract address data from Diablo II cheat table
-        table_path = r"C:\Users\benam\Documents\My Cheat Tables\Diablo II.CT"
+        table_path = str(Path.home() / "Documents" / "My Cheat Tables" / "Diablo II.CT")
         address_entries = extractor.extract_address_data(table_path)
         
         # Display complete list

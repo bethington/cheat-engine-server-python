@@ -43,8 +43,8 @@ async def test_complete_cheat_table_operations():
             print()
             
             # Test file paths
-            test_file = r"C:\Users\benam\Documents\My Cheat Tables\Diablo II.CT"
-            new_test_file = r"C:\Users\benam\Documents\My Cheat Tables\Test_New_Table.CT"
+            test_file = str(Path.home() / "Documents" / "My Cheat Tables" / "Diablo II.CT")
+            new_test_file = str(Path.home() / "Documents" / "My Cheat Tables" / "Test_New_Table.CT")
             
             print("=" * 80)
             print("PHASE 1: READ OPERATIONS (Existing Functionality)")

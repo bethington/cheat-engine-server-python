@@ -41,7 +41,7 @@ async def test_comprehensive_cheat_table_parsing():
             print()
             
             # Test file path
-            test_file = r"C:\Users\benam\Documents\My Cheat Tables\Diablo II.CT"
+            test_file = str(Path.home() / "Documents" / "My Cheat Tables" / "Diablo II.CT")
             
             # Test 1: Basic address list extraction (existing functionality)
             print("=" * 60)
