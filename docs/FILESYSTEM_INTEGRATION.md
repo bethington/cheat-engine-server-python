@@ -1,3 +1,5 @@
+> **Partly out of date.** The server does not offer `quick_load_diablo2_cheat_table`, described below. See the [README](../README.md) for the current tools.
+
 # Cheat Table Filesystem Integration
 
 ## Overview

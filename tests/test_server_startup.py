@@ -5,13 +5,16 @@ This one fails if the server cannot start with the installed dependencies.
 """
 
 import asyncio
+import json
+import re
 import sys
 from pathlib import Path
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-SERVER = Path(__file__).resolve().parent.parent / "server" / "main.py"
+ROOT = Path(__file__).resolve().parent.parent
+SERVER = ROOT / "server" / "main.py"
 
 
 async def _list_tool_names(cwd):
@@ -51,3 +54,12 @@ def test_cheat_tables_default_to_the_current_users_documents(tmp_path):
     )
 
     assert str(tables / "Sample.CT") in listing
+
+
+def test_readme_and_manifest_list_exactly_the_tools_offered(tmp_path):
+    names = asyncio.run(asyncio.wait_for(_list_tool_names(tmp_path), timeout=60))
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+
+    assert set(re.findall(r"^\| `(\w+)` \|", readme, re.M)) == names
+    assert {tool["name"] for tool in manifest["tools"]} == names

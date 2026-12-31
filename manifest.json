@@ -4,8 +4,8 @@
   "name": "cheat-engine-server-python",
   "display_name": "MCP Cheat Engine Server",
   "version": "0.1.0",
-  "description": "A Python MCP server for safe Cheat Engine functionality",
-  "long_description": "This extension provides safe, structured access to Cheat Engine functionality for code debugging, memory analysis, and educational reverse engineering through the Model Context Protocol.",
+  "description": "An MCP server for reading and editing Cheat Engine tables, and listing, starting and stopping Windows programs",
+  "long_description": "An MCP server for reading and editing Cheat Engine tables, and listing, starting and stopping Windows programs. It is not read-only, and it does not read or change another program's memory. See the README before use.",
   "author": {
     "name": "Ben Ethington",
     "url": "https://github.com/bethington"
@@ -27,44 +27,108 @@
   },
   "tools": [
     {
+      "name": "list_cheat_tables",
+      "description": "Lists the .CT files in a folder. The default is Documents\\My Cheat Tables."
+    },
+    {
+      "name": "browse_cheat_tables_directory",
+      "description": "Shows a folder's files and sizes"
+    },
+    {
+      "name": "load_cheat_table",
+      "description": "Reads a table and its addresses"
+    },
+    {
+      "name": "extract_cheat_table_addresses",
+      "description": "Lists addresses in a format you choose, such as CSV"
+    },
+    {
+      "name": "extract_cheat_table_structures",
+      "description": "Lists structure definitions"
+    },
+    {
+      "name": "extract_cheat_table_lua_script",
+      "description": "Shows the table's Lua script. It is never run."
+    },
+    {
+      "name": "extract_cheat_table_disassembler_comments",
+      "description": "Lists disassembler comments"
+    },
+    {
+      "name": "extract_unitplayer_structure",
+      "description": "Finds the UnitPlayer structure in a Diablo II table"
+    },
+    {
+      "name": "comprehensive_cheat_table_analysis",
+      "description": "Summarizes all of the above"
+    },
+    {
+      "name": "create_cheat_table_backup",
+      "description": "Copies a table to a time-stamped file beside it"
+    },
+    {
+      "name": "add_address_to_cheat_table",
+      "description": "Adds an entry"
+    },
+    {
+      "name": "modify_address_in_cheat_table",
+      "description": "Changes an entry"
+    },
+    {
+      "name": "remove_address_from_cheat_table",
+      "description": "Removes an entry"
+    },
+    {
+      "name": "create_new_cheat_table",
+      "description": "Creates an empty table, replacing any file already there"
+    },
+    {
+      "name": "write_cheat_table_to_file",
+      "description": "Copies a table's entries to another file"
+    },
+    {
       "name": "list_processes",
-      "description": "Enumerate running processes available for attachment"
+      "description": "Lists running programs that are on the whitelist"
     },
     {
       "name": "attach_to_process",
-      "description": "Attach debugger to specified process"
+      "description": "Opens a program by name or process ID"
     },
     {
       "name": "get_process_info",
-      "description": "Get detailed information about attached process"
+      "description": "Shows details of the attached program"
     },
     {
       "name": "detach_process",
-      "description": "Safely detach from current process"
+      "description": "Closes it again. The program keeps running."
     },
     {
-      "name": "read_memory_region",
-      "description": "Read and analyze a memory region from attached process"
+      "name": "get_whitelisted_applications",
+      "description": "Lists programs the server may start"
     },
     {
-      "name": "scan_memory",
-      "description": "Pattern scanning within memory regions"
+      "name": "launch_application",
+      "description": "Starts a whitelisted program"
     },
     {
-      "name": "get_memory_regions",
-      "description": "Get virtual memory layout of attached process"
+      "name": "get_launched_applications",
+      "description": "Lists programs the server started"
     },
     {
-      "name": "analyze_data_structure",
-      "description": "Analyze memory region and identify probable data structures"
+      "name": "get_application_info",
+      "description": "Shows details of one of them"
     },
     {
-      "name": "find_pointers",
-      "description": "Find pointer chains targeting specific addresses"
+      "name": "terminate_application",
+      "description": "Stops a program by process ID"
     },
     {
-      "name": "disassemble_region",
-      "description": "Disassemble assembly code from memory region"
+      "name": "terminate_all_launched_applications",
+      "description": "Stops every program the server started"
+    },
+    {
+      "name": "cleanup_terminated_applications",
+      "description": "Forgets programs that have already stopped"
     }
   ],
   "keywords": [
